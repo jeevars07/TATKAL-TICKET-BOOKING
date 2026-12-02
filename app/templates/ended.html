@@ -1,0 +1,25 @@
+{% extends "flow_base.html" %}
+{% block title %}Booking ended{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Booking #{{ booking.id }} is {{ booking.status|lower }}</h2>
+  <p class="{% if booking.status == 'FAILED' %}error-text{% else %}muted{% endif %}" id="endedReason">
+    {{ booking.failure_reason or "This booking was cancelled and its seats were released." }}
+  </p>
+
+  <h3>Timeline (times in UTC)</h3>
+  <ul class="activity">
+    {% for h in history %}
+    <li>
+      <span class="act-time">{{ h.created_at }}</span>
+      <span class="evt">{{ h.event_type|replace("_", " ") }}</span>
+      <span class="act-text">{{ h.message }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+
+  <div class="actions">
+    <a class="btn btn-primary" href="{{ url_for('pages.index') }}">Back to dashboard</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "flow_base.html" %}
+{% block title %}Ticket{% endblock %}
+{% block content %}
+<section class="card ticket">
+  <div class="ticket-banner">DEMO TICKET &middot; NOT VALID FOR TRAVEL</div>
+  <h2>Step 4 &middot; Booking confirmed</h2>
+
+  <div class="pnr-box">
+    <span class="muted">Demo PNR</span>
+    <strong class="pnr" id="pnr">{{ booking.pnr }}</strong>
+  </div>
+
+  <dl class="kv">
+    <dt>Train</dt><dd>{{ booking.train_number }} {{ booking.train_name }}</dd>
+    <dt>Route</dt><dd>{{ booking.source_name }} ({{ booking.source_code }}) &rarr; {{ booking.destination_name }} ({{ booking.destination_code }})</dd>
+    <dt>Journey date</dt><dd>{{ booking.journey_date }}</dd>
+    <dt>Timings</dt><dd>Departs {{ booking.departure_time }} &middot; Arrives {{ booking.arrival_time }}</dd>
+    <dt>Class and quota</dt><dd>{{ booking.class_code }} &middot; {{ booking.quota }}</dd>
+    <dt>Booking</dt><dd>#{{ booking.id }}</dd>
+  </dl>
+
+  <h3>Passengers</h3>
+  <table class="fare-table">
+    <thead><tr><th>Name</th><th>Age</th><th>Gender</th><th>Seat</th></tr></thead>
+    <tbody>
+    {% for p in booking.passengers %}
+      <tr>
+        <td>{{ p.name }}</td>
+        <td>{{ p.age }}</td>
+        <td>{{ {'M': 'Male', 'F': 'Female', 'O': 'Other'}.get(p.gender, p.gender) }}</td>
+        <td>{% if p.coach %}{{ p.coach }}-{{ p.seat_number }} ({{ p.berth_type }}){% else %}&mdash;{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="total-row">
+    <span>Total paid (simulated)</span>
+    <strong>&#8377;{{ '{:,}'.format(booking.total_fare) }}</strong>
+  </div>
+
+  <div class="actions wrap no-print">
+    <button type="button" class="btn btn-secondary" onclick="window.print()">Print ticket</button>
+    <a class="btn btn-ghost" href="{{ url_for('pages.index') }}">Back to dashboard</a>
+  </div>
+
+  <form method="post" action="{{ url_for('pages.cancel_flow', booking_id=booking.id) }}" class="cancel-form no-print"
+        onsubmit="return confirm('Cancel this confirmed ticket? The seats will be released.');">
+    <button type="submit" id="cancelBtn" class="btn-link danger">Cancel ticket</button>
+  </form>
+</section>
+{% endblock %}

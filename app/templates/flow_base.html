@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Booking{% endblock %} &middot; Smart Tatkal Booking Assistant</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-icon" aria-hidden="true">&#128646;</span>
+    <div>
+      <h1>Smart Tatkal Booking Assistant</h1>
+      <p>Railway booking simulator</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="pill pill-demo">DEMO &middot; SIMULATOR</span>
+    <a class="top-link" href="{{ url_for('pages.index') }}">&larr; Dashboard</a>
+  </div>
+</header>
+
+<main class="container narrow">
+  <div class="notice no-print">
+    Practice simulator only. The CAPTCHA, payment and ticket are fictional and nothing here connects to IRCTC.
+  </div>
+
+  {% if step %}
+  <ol class="steps flow-steps no-print">
+    {% for label in ["CAPTCHA", "Review", "Payment", "Ticket"] %}
+    <li class="{% if loop.index < step %}done{% elif loop.index == step %}current{% endif %}">{{ loop.index }}. {{ label }}</li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+
+  {% if hold_left %}
+  <p class="hold no-print" id="hold" data-seconds="{{ hold_left }}">
+    Your seats are held for <strong id="holdTime">--:--</strong>
+  </p>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<script>
+(function () {
+  var box = document.getElementById("hold");
+  if (!box) return;
+  var left = parseInt(box.dataset.seconds, 10);
+  var out = document.getElementById("holdTime");
+  function tick() {
+    if (left <= 0) {
+      out.textContent = "expired";
+      setTimeout(function () { location.reload(); }, 1500);
+      return;
+    }
+    var m = Math.floor(left / 60), s = left % 60;
+    out.textContent = (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+    left -= 1;
+    setTimeout(tick, 1000);
+  }
+  tick();
+})();
+</script>
+</body>
+</html>

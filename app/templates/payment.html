@@ -1,0 +1,42 @@
+{% extends "flow_base.html" %}
+{% block title %}Payment{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Step 3 &middot; Simulated payment</h2>
+  <p class="total-row">
+    <span>Amount to pay</span>
+    <strong id="payAmount">&#8377;{{ '{:,}'.format(booking.total_fare) }}</strong>
+  </p>
+  <p class="muted">
+    This is a fake payment gateway for testing. <strong>Do not enter real card or bank details.</strong>
+    None are requested.
+  </p>
+
+  {% if error %}<p class="error-text" id="payError">{{ error }}</p>{% endif %}
+
+  <form method="post" id="payForm">
+    <fieldset class="options">
+      <legend>Test-mode outcome</legend>
+      <label class="option"><input type="radio" name="outcome" value="success" checked> Payment succeeds</label>
+      <label class="option"><input type="radio" name="outcome" value="decline"> Payment is declined (test the failure path)</label>
+    </fieldset>
+    <div class="actions wrap">
+      <button type="submit" id="payBtn" class="btn btn-primary">Pay &#8377;{{ '{:,}'.format(booking.total_fare) }} (simulated)</button>
+      <a class="btn btn-ghost" href="{{ url_for('pages.review_page', booking_id=booking.id) }}">Back to review</a>
+    </div>
+  </form>
+
+  <form method="post" action="{{ url_for('pages.cancel_flow', booking_id=booking.id) }}" class="cancel-form"
+        onsubmit="return confirm('Cancel this booking and release the seats?');">
+    <button type="submit" id="cancelBtn" class="btn-link danger">Cancel booking</button>
+  </form>
+</section>
+
+<script>
+  // Stop double clicks from submitting the payment twice.
+  document.getElementById("payForm").addEventListener("submit", function () {
+    var btn = document.getElementById("payBtn");
+    setTimeout(function () { btn.disabled = true; btn.textContent = "Processing..."; }, 0);
+  });
+</script>
+{% endblock %}

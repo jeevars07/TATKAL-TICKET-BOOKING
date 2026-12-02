@@ -1,0 +1,33 @@
+{% extends "flow_base.html" %}
+{% block title %}CAPTCHA{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Step 1 &middot; Verify you are human (simulated CAPTCHA)</h2>
+  <p class="muted">
+    Booking #{{ booking.id }} &middot; {{ booking.train_number }} {{ booking.train_name }}
+    &middot; {{ booking.journey_date }}
+  </p>
+  <p>The automation bot always stops here. A person must type the characters.</p>
+
+  <div class="captcha-box" id="captchaImage" role="img" aria-label="CAPTCHA picture">{{ captcha_svg|safe }}</div>
+
+  <form method="post" id="captchaForm" autocomplete="off">
+    <div class="field">
+      <label for="captchaInput">Type the characters you see (not case sensitive)</label>
+      <input id="captchaInput" name="captcha" maxlength="5" required autofocus
+             autocomplete="off" autocapitalize="characters" spellcheck="false">
+    </div>
+    {% if error %}<p class="error-text" id="captchaError">{{ error }}</p>{% endif %}
+    <p class="hint">{{ tries_left }} attempt(s) left. After that the booking fails and the seats are released.</p>
+    <div class="actions wrap">
+      <button type="submit" id="captchaSubmit" class="btn btn-primary">Verify</button>
+      <a class="btn btn-ghost" id="captchaRefresh" href="{{ url_for('pages.captcha_page', booking_id=booking.id, refresh=1) }}">New image</a>
+    </div>
+  </form>
+
+  <form method="post" action="{{ url_for('pages.cancel_flow', booking_id=booking.id) }}" class="cancel-form"
+        onsubmit="return confirm('Cancel this booking and release the seats?');">
+    <button type="submit" id="cancelBtn" class="btn-link danger">Cancel booking</button>
+  </form>
+</section>
+{% endblock %}

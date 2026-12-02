@@ -1,0 +1,11 @@
+{% extends "flow_base.html" %}
+{% block title %}Error{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>{{ status }} &middot; {{ code|replace("_", " ")|title }}</h2>
+  <p>{{ message }}</p>
+  <div class="actions">
+    <a class="btn btn-primary" href="{{ url_for('pages.index') }}">Back to dashboard</a>
+  </div>
+</section>
+{% endblock %}

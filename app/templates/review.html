@@ -1,0 +1,45 @@
+{% extends "flow_base.html" %}
+{% block title %}Review{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Step 2 &middot; Review your booking</h2>
+
+  <dl class="kv">
+    <dt>Booking</dt><dd>#{{ booking.id }}</dd>
+    <dt>Train</dt><dd>{{ booking.train_number }} {{ booking.train_name }}</dd>
+    <dt>Route</dt><dd>{{ booking.source_name }} ({{ booking.source_code }}) &rarr; {{ booking.destination_name }} ({{ booking.destination_code }})</dd>
+    <dt>Timings</dt><dd>Departs {{ booking.departure_time }} &middot; Arrives {{ booking.arrival_time }}</dd>
+    <dt>Journey date</dt><dd>{{ booking.journey_date }}</dd>
+    <dt>Class and quota</dt><dd>{{ booking.class_code }} &middot; {{ booking.quota }}</dd>
+  </dl>
+
+  <h3>Passengers and seats</h3>
+  <table class="fare-table" id="reviewPassengers">
+    <thead><tr><th>Name</th><th>Age</th><th>Gender</th><th>Seat</th></tr></thead>
+    <tbody>
+    {% for p in booking.passengers %}
+      <tr>
+        <td>{{ p.name }}</td>
+        <td>{{ p.age }}</td>
+        <td>{{ {'M': 'Male', 'F': 'Female', 'O': 'Other'}.get(p.gender, p.gender) }}</td>
+        <td>{% if p.coach %}{{ p.coach }}-{{ p.seat_number }} ({{ p.berth_type }}){% else %}&mdash;{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="total-row">
+    <span>Total fare <small>({{ booking.passenger_count }} &times; &#8377;{{ '{:,}'.format(per_ticket) }})</small></span>
+    <strong id="reviewTotal">&#8377;{{ '{:,}'.format(booking.total_fare) }}</strong>
+  </div>
+
+  <div class="actions wrap">
+    <a class="btn btn-primary" id="reviewContinue" href="{{ url_for('pages.payment_page', booking_id=booking.id) }}">Proceed to payment</a>
+  </div>
+
+  <form method="post" action="{{ url_for('pages.cancel_flow', booking_id=booking.id) }}" class="cancel-form"
+        onsubmit="return confirm('Cancel this booking and release the seats?');">
+    <button type="submit" id="cancelBtn" class="btn-link danger">Cancel booking</button>
+  </form>
+</section>
+{% endblock %}

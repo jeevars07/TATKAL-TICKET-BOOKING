@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Tatkal Booking Assistant</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/jobs.js') }}" defer></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-icon" aria-hidden="true">&#128646;</span>
+    <div>
+      <h1>Smart Tatkal Booking Assistant</h1>
+      <p>Railway booking simulator</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="pill pill-demo">DEMO &middot; SIMULATOR</span>
+    <a class="top-link" href="{{ url_for('pages.logs_page') }}">Logs</a>
+   <span class="server-status" id="serverStatus" data-state="checking">
+      <span class="dot"></span><span id="serverStatusText">Checking&hellip;</span>
+    </span>
+  </div>
+</header>
+
+<main class="container">
+
+  <div class="notice">
+    Practice simulator only. Trains, fares and PNRs are fictional and nothing here connects to IRCTC.
+    CAPTCHA and payment are simulated.
+  </div>
+
+  <section class="stats" aria-label="Booking summary">
+    <div class="stat"><span class="stat-label">Total bookings</span><strong id="statTotal">0</strong></div>
+    <div class="stat stat-green"><span class="stat-label">Confirmed</span><strong id="statConfirmed">0</strong></div>
+    <div class="stat stat-amber"><span class="stat-label">In progress</span><strong id="statActive">0</strong></div>
+    <div class="stat stat-red"><span class="stat-label">Failed / cancelled</span><strong id="statFailed">0</strong></div>
+  </section>
+
+  <div class="layout">
+
+    <!-- ============ LEFT COLUMN ============ -->
+    <div class="col">
+
+      <section class="card">
+        <h2>1 &middot; Journey details</h2>
+        <form id="bookingForm" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="trainNumber">Train number</label>
+              <input id="trainNumber" list="trainNumberList" inputmode="numeric" maxlength="5"
+                     placeholder="e.g. 12675" autocomplete="off">
+              <datalist id="trainNumberList"></datalist>
+            </div>
+            <div class="field">
+              <label for="trainName">Train name</label>
+              <input id="trainName" list="trainNameList" placeholder="e.g. Kovai Express" autocomplete="off">
+              <datalist id="trainNameList"></datalist>
+            </div>
+            <div class="field full"><small id="trainHint" class="error-text"></small></div>
+
+            <div class="field">
+              <label for="source">Source station</label>
+              <select id="source"></select>
+            </div>
+            <div class="field">
+              <label for="destination">Destination station</label>
+              <select id="destination"></select>
+            </div>
+
+            <div class="field">
+              <label for="journeyDate">Journey date</label>
+              <input type="date" id="journeyDate">
+              <small class="hint">Demo seats exist for the next 10 days.</small>
+            </div>
+            <div class="field">
+              <label for="classCode">Class</label>
+              <select id="classCode">
+                <option value="SL">Sleeper (SL)</option>
+                <option value="3A">AC 3 Tier (3A)</option>
+                <option value="2A">AC 2 Tier (2A)</option>
+                <option value="1A">First AC (1A)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="quota">Quota</label>
+              <select id="quota">
+                <option value="GENERAL">General</option>
+                <option value="TATKAL">Tatkal (max 4 passengers, +30%)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="paxCount">Number of passengers</label>
+              <input type="number" id="paxCount" min="1" max="6" value="1">
+              <small class="hint">Updates when you tick passengers below.</small>
+            </div>
+          </div>
+
+          <div class="form-footer">
+            <div class="fare"><span class="muted">Estimated fare</span> <strong id="fareEstimate">&mdash;</strong></div>
+            <button type="submit" id="bookBtn" class="btn btn-primary">Book now (simulated)</button>
+          </div>
+        <p class="hint">
+            Booking locks the seats for 10 minutes and takes you to the simulated CAPTCHA, review and
+            payment screens. You can cancel a booking from any screen or from the history table.
+          </p>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>2 &middot; Passengers <span id="paxSelected" class="pill">0 selected</span></h2>
+        <div id="passengerList" class="passenger-list"></div>
+
+        <form id="passengerForm" class="passenger-form">
+          <h3 id="passengerFormTitle">Add a passenger</h3>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="pName">Full name</label>
+              <input id="pName" maxlength="60" required placeholder="As on ID card">
+            </div>
+            <div class="field">
+              <label for="pAge">Age</label>
+              <input type="number" id="pAge" min="1" max="120" required>
+            </div>
+            <div class="field">
+              <label for="pGender">Gender</label>
+              <select id="pGender" required>
+                <option value="">Select&hellip;</option>
+                <option value="M">Male</option>
+                <option value="F">Female</option>
+                <option value="O">Other</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="pBerth">Berth preference</label>
+              <select id="pBerth">
+                <option value="NO_PREF">No preference</option>
+                <option value="LB">Lower (LB)</option>
+                <option value="MB">Middle (MB)</option>
+                <option value="UB">Upper (UB)</option>
+                <option value="SL">Side lower (SL)</option>
+                <option value="SU">Side upper (SU)</option>
+              </select>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit" id="passengerSaveBtn" class="btn btn-secondary">Save passenger</button>
+            <button type="button" id="passengerCancelBtn" class="btn btn-ghost" hidden>Cancel edit</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- ============ RIGHT COLUMN ============ -->
+    <div class="col">
+
+      <section class="card">
+        <h2>Booking status</h2>
+        <div id="latestBooking"><p class="muted">No bookings yet.</p></div>
+      </section>
+
+      <section class="card">
+        <h2>Booking opens in</h2>
+        <div class="countdown" id="countdown">--:--:--</div>
+        <p class="muted center" id="countdownLabel">No opening time set</p>
+        <div class="field">
+          <label for="openAt">Opening time (simulator)</label>
+          <input type="datetime-local" id="openAt" step="1">
+        </div>
+        <div class="actions wrap">
+          <button type="button" id="cdStart" class="btn btn-secondary">Start countdown</button>
+          <button type="button" id="cdClear" class="btn btn-ghost">Clear</button>
+          <button type="button" class="btn btn-ghost" data-add-min="1">+1 min</button>
+          <button type="button" class="btn btn-ghost" data-add-min="5">+5 min</button>
+        </div>
+        <p class="hint">In Phase 6 this opening time will start the automation bot.</p>
+      </section>
+
+      <section class="card">
+        <h2>Train details</h2>
+        <div id="trainDetails"></div>
+      </section>
+            <section class="card">
+        <h2>Automation bot</h2>
+        <p class="muted">
+          The bot opens its own browser window on this website, fills in the form on the left (train, date,
+          class, quota and the ticked passengers), then stops at the CAPTCHA for you to type. After that it
+          reviews the booking and pays with the simulated gateway.
+        </p>
+        <p class="hint">&ldquo;Schedule&rdquo; uses the opening time set in the countdown card above.</p>
+        <div class="actions wrap">
+          <button type="button" id="scheduleBtn" class="btn btn-primary">Schedule bot at opening time</button>
+          <button type="button" id="runNowBtn" class="btn btn-secondary">Run bot now</button>
+        </div>
+        <h3 class="jobs-title">Bot attempts</h3>
+        <div id="jobList"><p class="muted">No bot attempts yet.</p></div>
+      </section>
+      <section class="card">
+        <h2>Seat availability</h2>
+        <div id="availability"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Booking history</h2>
+      <button type="button" id="refreshBtn" class="btn btn-ghost">Refresh</button>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>#</th><th>Train</th><th>Journey</th><th>Pax</th><th>Fare</th><th>Status</th><th>PNR</th><th></th></tr>
+        </thead>
+        <tbody id="bookingRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Activity log</h2>
+    <ul id="activityLog" class="activity"></ul>
+  </section>
+</main>
+
+<dialog id="detailDialog">
+  <div class="dialog-head">
+    <h3 id="detailTitle">Booking</h3>
+    <button type="button" id="detailClose" class="btn btn-ghost">Close</button>
+  </div>
+  <div id="detailBody"></div>
+</dialog>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+</body>
+</html>

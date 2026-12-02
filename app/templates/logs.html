@@ -1,0 +1,120 @@
+{% extends "flow_base.html" %}
+{% block title %}Logs{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>System logs</h2>
+  <div class="log-toolbar">
+    <select id="logFile" aria-label="Log file"></select>
+    <select id="logLines" aria-label="Number of lines">
+      <option value="100">Last 100 lines</option>
+      <option value="200" selected>Last 200 lines</option>
+      <option value="500">Last 500 lines</option>
+    </select>
+    <button type="button" id="logRefresh" class="btn btn-secondary">Refresh</button>
+    <label class="option"><input type="checkbox" id="logAuto"> Auto-refresh (5 s)</label>
+  </div>
+  <pre id="logView" class="log-view">Loading...</pre>
+  <p class="hint">
+    <code>app.log</code> is the server. Each <code>bot_job_N.log</code> is one bot attempt.
+    Times are your computer's local time.
+  </p>
+</section>
+
+<section class="card">
+  <h2>Data integrity check</h2>
+  <p class="muted">
+    Checks that every seat, booking and passenger record agrees with the others
+    (no double-held seats, nothing stuck on a finished booking).
+  </p>
+  <button type="button" id="integrityBtn" class="btn btn-secondary">Run check</button>
+  <p id="integrityResult" class="muted"></p>
+  <ul id="integrityProblems" class="pax-list"></ul>
+</section>
+
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+
+  async function getJson(url) {
+    var res = await fetch(url);
+    var data = null;
+    try { data = await res.json(); } catch (e) { /* not JSON */ }
+    if (!res.ok || !data || data.ok === false) {
+      throw new Error((data && data.error && data.error.message) || ("Request failed (" + res.status + ")"));
+    }
+    return data;
+  }
+
+  async function loadFiles() {
+    var data = await getJson("/api/logs");
+    var select = $("logFile");
+    var current = select.value;
+    select.innerHTML = "";
+    data.files.forEach(function (f) {
+      var option = document.createElement("option");
+      option.value = f.name;
+      option.textContent = f.name + "  (" + f.modified + ")";
+      select.appendChild(option);
+    });
+    if (current && data.files.some(function (f) { return f.name === current; })) {
+      select.value = current;
+    }
+    return data.files.length;
+  }
+
+  async function loadLog() {
+    var view = $("logView");
+    try {
+      var count = await loadFiles();
+      if (!count) {
+        view.textContent = "No log files yet. Use the dashboard and they will appear.";
+        return;
+      }
+      var url = "/api/logs/" + encodeURIComponent($("logFile").value) + "?lines=" + $("logLines").value;
+      var data = await getJson(url);
+      view.textContent = data.lines.length ? data.lines.join("\n") : "(this file is empty)";
+      view.scrollTop = view.scrollHeight;
+    } catch (e) {
+      view.textContent = "Could not load the log: " + e.message;
+    }
+  }
+
+  async function runIntegrity() {
+    var result = $("integrityResult");
+    var list = $("integrityProblems");
+    list.innerHTML = "";
+    result.className = "muted";
+    result.textContent = "Checking...";
+    try {
+      var data = await getJson("/api/integrity");
+      if (data.healthy) {
+        result.className = "integrity-ok";
+        result.textContent = "All good. Seats booked right now: " + data.counts.seats_booked + ".";
+      } else {
+        result.className = "error-text";
+        result.textContent = data.problems.length + " problem(s) found:";
+        data.problems.forEach(function (text) {
+          var item = document.createElement("li");
+          item.textContent = text;
+          list.appendChild(item);
+        });
+      }
+    } catch (e) {
+      result.className = "error-text";
+      result.textContent = "Could not run the check: " + e.message;
+    }
+  }
+
+  var timer = null;
+  $("logRefresh").addEventListener("click", loadLog);
+  $("logFile").addEventListener("change", loadLog);
+  $("logLines").addEventListener("change", loadLog);
+  $("logAuto").addEventListener("change", function () {
+    if (this.checked) { timer = setInterval(loadLog, 5000); }
+    else { clearInterval(timer); timer = null; }
+  });
+  $("integrityBtn").addEventListener("click", runIntegrity);
+  loadLog();
+})();
+</script>
+{% endblock %}
